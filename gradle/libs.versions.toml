@@ -1,0 +1,26 @@
+[versions]
+agp = "9.3.1"
+kotlin = "2.4.21"
+compose = "2026.12.00"
+activity = "1.13.0"
+navigation = "2.9.8"
+junit = "4.13.2"
+runner = "1.7.0"
+coroutines = "1.11.0"
+
+[libraries]
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-testing = { module = "androidx.compose.ui:ui-test-junit4" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
+junit = { module = "junit:junit", version.ref = "junit" }
+android-runner = { module = "androidx.test:runner", version.ref = "runner" }
+coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
