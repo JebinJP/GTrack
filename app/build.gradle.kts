@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 android {
@@ -30,7 +32,13 @@ android {
     }
 }
 
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
     val composeBom = platform(libs.compose.bom)
     implementation(composeBom)
     implementation(libs.activity.compose)
@@ -44,4 +52,5 @@ dependencies {
     androidTestImplementation(composeBom)
     androidTestImplementation(libs.android.runner)
     androidTestImplementation(libs.compose.testing)
+    androidTestImplementation(libs.coroutines.test)
 }

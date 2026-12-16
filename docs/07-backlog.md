@@ -11,8 +11,11 @@ Proposed order for review. No feature is approved. The [SRS](03-software-require
 | FT-003 Bootstrap Compose shell | API 36 smoke tests passed | Install retry and cold launch succeeded. No matching launch crash. Dashboard and tab tests passed. Manual checks in document 08 pending. |
 | FT-004 Establish quality checks | Local and API 36 checks passed | DestinationTest 3/3 and FitTrackAppTest 3/3 passed after ADR-006 and icon changes. Lint had 0 errors and 4 version warnings. API 28/37 checks and CI remain pending. |
 | FT-005 Navigation restoration | Closed 2026-12-16 | Initialization fallback fixed and verified. Original intermittent failure not reproduced during final checks. Reopen on any new reproduction. Home scripted, Workout scripted with manual ADB follow-up, Schedule/Progress/Profile manually confirmed. See document 08. |
+| FT-006 Room persistence | Implemented, device verification and owner review pending | Schema v1 exported. JVM 3/3, lint 0 errors, both APKs built. FT006-T01 through T05 and the three Compose tests await a device. See [verification details](08-foundation.md#ft-006-room-verification). |
 
 FT-003 covers the shell only (NFR-005 through NFR-008, NFR-010 through NFR-013, FR-052 presentation). It does not close the product requirements. The owner's foundation brief defers Room from document 02, labels the document 04 Settings destination Profile and limits initial static checks to Android Lint. No storage or account behavior is implied.
+
+FT-006 supports UC-02, FR-005, FR-008 and NFR-004/005/008/010/011. Exercise management, validation and archive behavior remain in FT-102.
 
 ## Product groups
 

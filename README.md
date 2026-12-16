@@ -2,7 +2,7 @@
 
 FitTrack is a planned Android phone app for workout logs, activity, sleep estimates, weight, calorie intake and progress. Core records should work offline.
 
-**Foundation under verification.** The Kotlin shell has five tabs and three explicitly labeled dashboard placeholders. It does not collect fitness data. Compilation, tests, lint and launch remain unverified. Start with the [iteration plan and backlog](docs/07-backlog.md). Run the read-only environment check from PowerShell at the repository root.
+The Kotlin shell has five tabs and three labeled dashboard placeholders. It does not collect fitness data. The [Room storage layer](docs/adr/007-room-persistence.md) is wired lazily and has no UI entry point. Device verification for FT-006 is pending. See the [iteration plan and backlog](docs/07-backlog.md). Run the read-only environment check from PowerShell at the repository root.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\Check-Environment.ps1

@@ -202,3 +202,30 @@ The updated APK passed debug assembly, lintDebug (0 errors, 6 warnings), testDeb
 | MissingApplicationIcon | Resolved with a vector adaptive FT icon and monochrome layer. |
 
 The 2026-12-16 debug APK contains both backup rules and an adaptive launcher icon. Lint reports 0 errors and 4 version warnings. Verify actual transfer behavior with synthetic data before introducing sensitive storage.
+
+## FT-006 Room verification
+
+[ADR-007](adr/007-room-persistence.md) records the storage boundary. On 2026-12-16, buildEnvironment confirmed KSP 2.3.15, Room plugin 2.8.5, AGP 9.3.1 and Kotlin 2.4.21. Room runtime and compiler resolved to 2.8.5. The existing Gradle 9.6.0 wrapper and JDK 17 remain in use.
+
+With the local PowerShell environment above, verify the build from the repository root.
+
+```powershell
+.\gradlew.bat buildEnvironment :app:tasks --all
+.\gradlew.bat :app:kspDebugKotlin :app:compileDebugKotlin :app:checkDebugAarMetadata
+.\gradlew.bat :app:dependencyInsight --configuration debugRuntimeClasspath --dependency androidx.room:room-runtime
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+```
+
+All listed checks passed across separate invocations. KSP generated FitTrackDatabase_Impl and ExerciseDao_Impl. Review [schema v1](../app/schemas/com.fittrack.app.data.local.FitTrackDatabase/1.json) with every schema change. The generated insert aborts on conflicts. Both APKs built. DestinationTest passed 3/3. Lint reported 0 errors and 3 version warnings. No new APK permissions were requested. Room's invalidation service is unexported.
+
+Device checks were deferred by the owner. With one authorized device run `.\gradlew.bat :app:connectedDebugAndroidTest` and verify all three FitTrackAppTest cases and the following RoomExerciseRepositoryTest cases. Inspect app/build/reports/androidTests/connected/debug/index.html for current results.
+
+| ID | Test | Evidence required |
+|---|---|---|
+| FT006-T01 | insertAndRetrieveExercise | All fields survive repository round trip with generated ID. |
+| FT006-T02 | missingExerciseReturnsNull | An absent ID returns null. |
+| FT006-T03 | insertGeneratesDistinctIds | Both records remain independently retrievable. |
+| FT006-T04 | nullableFieldsSurviveRoundTrip | Optional values remain null. |
+| FT006-T05 | exerciseSurvivesDatabaseReopen | Close and reopen an isolated file, then verify the record. |
+
+The first four cases use fresh in-memory databases. T05 uses a unique temporary database and cleans it up in a finally block. No test uses the production database.
