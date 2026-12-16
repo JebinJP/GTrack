@@ -26,6 +26,18 @@ class FitTrackAppTest {
     }
 
     @Test
+    fun activityRecreationRestoresSelectedProgressTab() {
+        compose.onNodeWithText("Progress").performClick()
+        compose.onNodeWithText("Progress").assertIsSelected()
+        compose.onNodeWithText("Progress is coming soon").assertIsDisplayed()
+
+        compose.activityRule.scenario.recreate()
+
+        compose.onNodeWithText("Progress").assertIsSelected()
+        compose.onNodeWithText("Progress is coming soon").assertIsDisplayed()
+    }
+
+    @Test
     fun tabsOpenTheirDestinationsAndReturnHome() {
         for (tab in listOf("Workout", "Schedule", "Progress", "Profile")) {
             compose.onNodeWithText(tab).performClick()

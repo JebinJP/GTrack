@@ -8,8 +8,9 @@ Proposed order for review. No feature is approved. The [SRS](03-software-require
 |---|---|---|
 | FT-001 Review foundation | In review | Check document links, unique requirement coverage and Git exclusions. Record unresolved decisions. |
 | FT-002 Prepare Windows CLI | Local build verified | JDK 17 and Platform 37.1 verified on 2026-12-15. See document 08 for results. Device discovery pending. |
-| FT-003 Bootstrap Compose shell | APK verified | DestinationTest passed 2/2. FitTrackAppTest, Back and rotation checks on API 28 and 37 remain pending. |
-| FT-004 Establish quality checks | Local checks passed | JVM tests and debug assembly passed. Lint reported six warnings and no errors. CI and failure handling remain unverified. |
+| FT-003 Bootstrap Compose shell | API 36 smoke tests passed | Install retry and cold launch succeeded. No matching launch crash. Dashboard and tab tests passed. Manual checks in document 08 pending. |
+| FT-004 Establish quality checks | Local and API 36 checks passed | DestinationTest 3/3 and FitTrackAppTest 2/2 passed. Lint had 0 errors and 6 warnings reviewed in document 08. API 28/37 checks and CI remain pending. |
+| FT-005 Navigation restoration | Initialization fix verified, intermittent issue under observation | noTabIsSelectedWhileNavigationInitializes passed. All five screens reported correct. PID changes verified for Home and Workout and separately for duplicate-instance Progress. See document 08 for limits. |
 
 FT-003 covers the shell only (NFR-005 through NFR-008, NFR-010 through NFR-013, FR-052 presentation). It does not close the product requirements. The owner's foundation brief defers Room from document 02, labels the document 04 Settings destination Profile and limits initial static checks to Android Lint. No storage or account behavior is implied.
 

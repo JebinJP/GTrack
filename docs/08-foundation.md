@@ -82,7 +82,7 @@ Inspect app/build/reports/tests/testDebugUnitTest/index.html and app/build/repor
 ```powershell
 adb devices -l
 adb install -r .\app\build\outputs\apk\debug\app-debug.apk
-adb shell am start -W -n com.fittrack.app/.MainActivity
+adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.fittrack.app/.MainActivity
 .\gradlew.bat :app:connectedDebugAndroidTest
 ```
 
@@ -121,3 +121,92 @@ Each row represents a separate Gradle Wrapper invocation with `--console=plain -
 | :app:assembleDebug | Passed in 8s, apksigner verified app/build/outputs/apk/debug/app-debug.apk |
 
 Lint flagged available updates to Gradle, AGP, Navigation Compose and the Compose compiler plugin, plus backup rules and the missing app icon. No fixes applied. Device tests and GitHub Actions were not run.
+
+## FT-003 physical device verification
+
+Host ADB initially showed no device, then unauthorized, then one authorized API 36 phone. The first replacement install failed with INSTALL_FAILED_USER_RESTRICTED (Install canceled by user). USB debugging authorization and APK installation approval are separate. Keep the phone unlocked and check for an install confirmation or a device policy restricting USB installs.
+
+The install retry succeeded on Android 16 (API 36). MainActivity cold-launched in 1,343 ms. The existing FitTrackAppTest cases dashboardShowsOnlyPlaceholderSummaries and tabsOpenTheirDestinationsAndReturnHome passed. The connectedDebugAndroidTest task exited 0 in 1m 24s. The report at app/build/reports/androidTests/connected/debug/index.html showed 2 tests, 0 failures and 0 skipped.
+
+After runner cleanup the package was absent. Reinstalling the same debug APK succeeded and MainActivity cold-launched in 1,485 ms. Both launches returned status ok and a live PID after four seconds. Launch-window logcat checks found no matching FitTrack crash or fatal exception. Keep the phone unlocked for app and test APK confirmation prompts on later runs.
+
+### Manual checks after launch
+
+- [ ] Home displays FitTrack, welcome text and three labeled placeholders without fabricated values.
+- [ ] Select Home, Workout, Schedule, Progress and Profile. Check that each selected label matches the visible content.
+- [ ] From each non-Home tab, press system Back and verify Home appears. Switch between two non-Home tabs and repeat.
+- [ ] Rotate on a non-Home tab and rotate back. Verify the tab and content stay selected.
+- [ ] Complete M10 for all five tabs following the FT-005 procedure below.
+
+### FT-005 — M10 process-death protocol
+
+1. Start from an empty FitTrack task before each trial. Use only the MAIN/LAUNCHER command above. Avoid mixing a component-only start with an icon launch. Never clear the task during a trial.
+2. Run `adb shell dumpsys activity activities | Select-String 'Hist .*com.fittrack.app/.MainActivity'`. Require exactly one record. Note its activity token, task ID and the PID from `adb shell pidof com.fittrack.app`.
+3. Repeat separately for Home, Workout, Schedule, Progress and Profile. Confirm the selected label and screen content before pressing system Home. Leave FitTrack in Recents. Open two other apps so Android can cache FitTrack.
+4. Check the activity is STOPPED with saved state in dumpsys. Run `adb shell am kill com.fittrack.app`, never force-stop. Check that pidof returns no PID and the task remains in Recents. A surviving PID invalidates the trial even if the kill command returns zero.
+5. Reopen only from Recents. Record the new PID, resumed activity token and task ID. Verify the selected tab and content before any taps. A fresh task or unchanged PID cannot establish restoration. For Home, the default screen alone cannot prove state recovery.
+
+The automated activityRecreationRestoresSelectedProgressTab test uses ActivityScenario.recreate() in the same process. Run M10 separately to exercise process death.
+
+#### FT-005 observations on API 36
+
+The original M10 returned Home instead of Progress. A controlled retry restored Progress. Both had two activity records. For the comparison below, the operator selected Progress and reported the result after reopening task 4159 from Recents. ADB supplied activity and process identities. Task reset flags were used only during setup. An initial attempt with a surviving PID was excluded.
+
+| Launch path | PID before → after | Activity restored | Reported screen |
+|---|---|---|---|
+| A. Component-only am start -n followed by launcher icon | 23971 → 29652 | Top launcher record 44887946 resumed. Lower ADB record 169445461 remained destroyed. | Progress, pass |
+| B. MAIN with LAUNCHER only | 29652 → 30327 | Sole record 130509527 resumed. | Home, fail |
+
+The mixed launch reproduced duplication without reproducing the loss. The single-instance run reproduced the loss. Duplication alone does not explain the result. Saved bundles were present in both runs, but their contents were not inspected. Root cause remains open. Only Progress was exercised in this comparison.
+
+FT-005 verification passed lintDebug (0 errors, 6 warnings), testDebugUnitTest (2/2 forced rerun) and connectedDebugAndroidTest (3/3, including activity recreation). The debug APK was reinstalled after runner cleanup. These checks do not resolve trial B.
+
+#### FT-005 follow-up — 2026-12-16
+
+Both temporary diagnostic trials restored Progress. The controller initially had no route, so the old selection helper highlighted Home briefly. The helper now returns null during initialization. All tabs remain visible with no selection until a route arrives. Unknown non-null routes still fall back to Home. The earlier persistent Home result remains unexplained.
+
+On the updated APK, a component-only launch followed by the launcher icon created two records in task 4238. After am kill and a Recents reopen, PID 16177 changed to 20534. The launcher record 90680891 resumed with Progress visible. The original component record 114839964 remained destroyed.
+
+Use [Test-ProcessDeath.ps1](../scripts/Test-ProcessDeath.ps1) from the repository root with the local environment above. Repeat for Home, Workout, Schedule, Progress and Profile. Start resets the FitTrack task. Never run Start between Kill and Verify.
+
+```powershell
+$tab = 'Progress'
+.\scripts\Test-ProcessDeath.ps1 -Phase Start -Tab $tab
+# Confirm the tab content and background the app as described above.
+.\scripts\Test-ProcessDeath.ps1 -Phase Kill -Tab $tab
+# After confirmed death, reopen via Recents and enter the visible tab.
+.\scripts\Test-ProcessDeath.ps1 -Phase Verify -Tab $tab -Observed (Read-Host 'Visible tab')
+```
+
+| Tab | Outcome | Evidence |
+|---|---|---|
+| Home | Pass | Same record 142366176, PID 20534 to 21186, owner confirmed Home. Home is also the default. |
+| Workout | Pass | Same record 260603349, PID 21186 to 23830, owner confirmed Workout. ADB confirmed delayed exit after the first script check. |
+| Schedule | Owner-reported pass | Script launched one activity. No confirmed PID change captured. |
+| Progress | Owner-reported pass | No single-instance PID trace captured for this run. |
+| Profile | Owner-reported pass | No PID trace captured. |
+
+The updated APK passed debug assembly, lintDebug (0 errors, 6 warnings), testDebugUnitTest (3/3 including noTabIsSelectedWhileNavigationInitializes) and connectedDebugAndroidTest (3/3 on API 36). The debug APK was restored after cleanup. Keep the intermittent restoration issue under observation.
+
+### FT-004 lint review
+
+| Warning | Recommendation |
+|---|---|
+| Gradle update | Defer until the Kotlin compatibility range is rechecked. |
+| AGP update | Defer to a coordinated build tooling upgrade with CI coverage. |
+| Navigation Compose update | Defer until navigation and restoration have a verified baseline. |
+| Compose compiler update | Defer until the matching Kotlin upgrade is planned. |
+| DataExtractionRules | Fix before storing records. Review the ADR proposal below. |
+| MissingApplicationIcon | Fix now with an approved adaptive icon and verify launcher identification. |
+
+### Proposed ADR-006 — Backup and transfer policy
+
+**Status** Proposed for owner review. No manifest changes made.
+
+**Context** Future fitness records are sensitive. [Android backup guidance](https://developer.android.com/identity/data/autobackup) notes that some Android 12+ devices allow device transfers despite allowBackup=false.
+
+**Decision** Retain allowBackup=false, explicitly exclude sensitive storage from cloud backup and device transfer using Android 12+ data extraction rules, and verify behavior on older supported devices and across manufacturers.
+
+**Alternatives considered** Default backup simplifies recovery but can copy personal records outside the app. Relying solely on the manifest flag leaves transfer behavior device-dependent.
+
+**Consequences** Device loss or uninstall can lose local records. Explain this before data collection and plan user-controlled export separately. Validate backup and restore with synthetic data.

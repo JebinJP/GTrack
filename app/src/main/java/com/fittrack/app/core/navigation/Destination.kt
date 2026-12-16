@@ -11,6 +11,7 @@ internal enum class Destination(val label: Int, val icon: Int) {
     ;
 
     companion object {
-        fun selected(route: String?): Destination = entries.firstOrNull { it.name == route } ?: Home
+        fun selected(route: String?): Destination? =
+            route?.let { name -> entries.firstOrNull { it.name == name } ?: Home }
     }
 }
