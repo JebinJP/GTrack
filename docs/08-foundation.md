@@ -178,15 +178,17 @@ $tab = 'Progress'
 .\scripts\Test-ProcessDeath.ps1 -Phase Verify -Tab $tab -Observed (Read-Host 'Visible tab')
 ```
 
-| Tab | Outcome | Evidence |
+| Tab | Passing check method | Evidence |
 |---|---|---|
-| Home | Pass | Same record 142366176, PID 20534 to 21186, owner confirmed Home. Home is also the default. |
-| Workout | Pass | Same record 260603349, PID 21186 to 23830, owner confirmed Workout. ADB confirmed delayed exit after the first script check. |
-| Schedule | Owner-reported pass | Script launched one activity. No confirmed PID change captured. |
-| Progress | Owner-reported pass | No single-instance PID trace captured for this run. |
-| Profile | Owner-reported pass | No PID trace captured. |
+| Home | Scripted, owner confirmed screen | Same record 142366176, PID 20534 to 21186. Home is also the default. |
+| Workout | Scripted with manual ADB verification | Same record 260603349, PID 21186 to 23830, owner confirmed Workout. ADB confirmed delayed exit after the first script check. |
+| Schedule | Manually confirmed | Script launched one activity. No confirmed PID change captured. |
+| Progress | Manually confirmed | No single-instance PID trace captured for this run. |
+| Profile | Manually confirmed | No PID trace captured. |
 
-The updated APK passed debug assembly, lintDebug (0 errors, 6 warnings), testDebugUnitTest (3/3 including noTabIsSelectedWhileNavigationInitializes) and connectedDebugAndroidTest (3/3 on API 36). The debug APK was restored after cleanup. Keep the intermittent restoration issue under observation.
+The updated APK passed debug assembly, lintDebug (0 errors, 6 warnings), testDebugUnitTest (3/3 including noTabIsSelectedWhileNavigationInitializes) and connectedDebugAndroidTest (3/3 on API 36). The debug APK was restored after cleanup.
+
+**FT-005 closed on 2026-12-16.** Initialization fallback fixed and verified. The original intermittent failure was not reproduced during final checks. Its cause remains unconfirmed. Reopen on any new reproduction.
 
 ### FT-004 lint review
 
@@ -196,17 +198,7 @@ The updated APK passed debug assembly, lintDebug (0 errors, 6 warnings), testDeb
 | AGP update | Defer to a coordinated build tooling upgrade with CI coverage. |
 | Navigation Compose update | Defer until navigation and restoration have a verified baseline. |
 | Compose compiler update | Defer until the matching Kotlin upgrade is planned. |
-| DataExtractionRules | Fix before storing records. Review the ADR proposal below. |
-| MissingApplicationIcon | Fix now with an approved adaptive icon and verify launcher identification. |
+| DataExtractionRules | Resolved by [ADR-006](adr/006-backup-and-health-data.md) and legacy and modern storage exclusions. |
+| MissingApplicationIcon | Resolved with a vector adaptive FT icon and monochrome layer. |
 
-### Proposed ADR-006 — Backup and transfer policy
-
-**Status** Proposed for owner review. No manifest changes made.
-
-**Context** Future fitness records are sensitive. [Android backup guidance](https://developer.android.com/identity/data/autobackup) notes that some Android 12+ devices allow device transfers despite allowBackup=false.
-
-**Decision** Retain allowBackup=false, explicitly exclude sensitive storage from cloud backup and device transfer using Android 12+ data extraction rules, and verify behavior on older supported devices and across manufacturers.
-
-**Alternatives considered** Default backup simplifies recovery but can copy personal records outside the app. Relying solely on the manifest flag leaves transfer behavior device-dependent.
-
-**Consequences** Device loss or uninstall can lose local records. Explain this before data collection and plan user-controlled export separately. Validate backup and restore with synthetic data.
+The 2026-12-16 debug APK contains both backup rules and an adaptive launcher icon. Lint reports 0 errors and 4 version warnings. Verify actual transfer behavior with synthetic data before introducing sensitive storage.

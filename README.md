@@ -22,4 +22,4 @@ With JDK 17 and SDK 37 configured, use PowerShell at the repository root.
 - [Requirements](docs/03-software-requirements-specification.md) and [workflows](docs/04-use-cases-and-workflows.md)
 - [Proposed stack](docs/05-technology-stack.md) and [architecture decisions](docs/08-foundation.md)
 - [Contribution and testing](CONTRIBUTING.md), [Codex instructions](AGENTS.md) and [changelog](CHANGELOG.md)
-- Architecture records for [layers](docs/adr/001-architecture.md), [injection](docs/adr/002-injection.md), [modules](docs/adr/003-modules.md), [persistence](docs/adr/004-persistence.md) and [privacy](docs/adr/005-local-first.md)
+- Architecture records for [layers](docs/adr/001-architecture.md), [injection](docs/adr/002-injection.md), [modules](docs/adr/003-modules.md), [persistence](docs/adr/004-persistence.md), [privacy](docs/adr/005-local-first.md) and [backup exclusions](docs/adr/006-backup-and-health-data.md)
