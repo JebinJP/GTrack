@@ -42,7 +42,8 @@ class FitTrackAppTest {
         for (tab in listOf("Workout", "Schedule", "Progress", "Profile")) {
             compose.onNodeWithText(tab).performClick()
             compose.onNodeWithText(tab).assertIsSelected()
-            compose.onNodeWithText("$tab is coming soon").assertIsDisplayed()
+            val content = if (tab == "Workout") "Workout History" else "$tab is coming soon"
+            compose.onNodeWithText(content).assertIsDisplayed()
         }
         compose.onNodeWithText("Home").performClick()
         compose.onNodeWithText("Welcome to FitTrack").assertIsDisplayed()

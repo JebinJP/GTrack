@@ -37,6 +37,9 @@ room {
 }
 
 dependencies {
+    implementation(libs.coroutines.android)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     val composeBom = platform(libs.compose.bom)

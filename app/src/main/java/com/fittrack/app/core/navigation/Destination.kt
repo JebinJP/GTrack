@@ -12,6 +12,6 @@ internal enum class Destination(val label: Int, val icon: Int) {
 
     companion object {
         fun selected(route: String?): Destination? =
-            route?.let { name -> entries.firstOrNull { it.name == name } ?: Home }
+            route?.let { name -> entries.firstOrNull { it.name == name.substringBefore('/') } ?: Home }
     }
 }

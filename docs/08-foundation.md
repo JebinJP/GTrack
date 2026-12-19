@@ -205,6 +205,8 @@ The 2026-12-16 debug APK contains both backup rules and an adaptive launcher ico
 
 ## FT-006 Room verification
 
+Historical checkpoint only. FT-104A replaces the unreleased schema and the five deferred tests below. Use the FT-104A procedure for the current checkout.
+
 [ADR-007](adr/007-room-persistence.md) records the storage boundary. On 2026-12-16, buildEnvironment confirmed KSP 2.3.15, Room plugin 2.8.5, AGP 9.3.1 and Kotlin 2.4.21. Room runtime and compiler resolved to 2.8.5. The existing Gradle 9.6.0 wrapper and JDK 17 remain in use.
 
 With the local PowerShell environment above, verify the build from the repository root.
@@ -229,3 +231,55 @@ Device checks were deferred by the owner. With one authorized device run `.\grad
 | FT006-T05 | exerciseSurvivesDatabaseReopen | Close and reopen an isolated file, then verify the record. |
 
 The first four cases use fresh in-memory databases. T05 uses a unique temporary database and cleans it up in a finally block. No test uses the production database.
+
+## FT-104A Workout logging
+
+### Verification on 2026-12-16
+
+- KSP and Kotlin compilation passed. Schema v1 contains workouts, exercises and workout_sets. The merged debug manifest adds no permissions.
+- First instrumented compilation failed because RoomDatabase does not support Kotlin Closeable.use. Replaced it with explicit finally cleanup. Corrected a plural lint warning. Final combined offline build passed with both APKs, 27/27 JVM tests (3 navigation, 14 validation, 10 ViewModel) and lint at 0 errors, 4 version warnings (AGP, Navigation, Coroutines Android and Compose compiler). Both Compose test classes use the deprecated rule. Migrate together after checking dispatcher behavior on a device. Android metrics initialization failed in the sandbox without blocking the build.
+- Supplemental SDK sqlite3 in-memory check used exported CREATE statements and DAO queries. Empty and partially populated sessions failed the completion predicate. A populated session passed. Active history was empty, normalized suggestions returned the latest spelling, completed history counted two exercises and three sets, and integrity and foreign key checks passed.
+- Host ADB listed no devices. The single connected invocation failed with DeviceException (No connected devices!). Zero device tests ran. All 17 repository tests, four Compose tests and manual recovery remain pending. Owner review required.
+
+See [ADR-008](adr/008-workout-logging.md). The revised [schema v1](../app/schemas/com.fittrack.app.data.local.FitTrackDatabase/1.json) is incompatible with an existing FT-006 database. Use an isolated, clean development profile. Do not clear existing records. Confirm the device is disposable before instrumentation because Gradle can remove the debug app during cleanup.
+
+The Workout graph shares one WorkoutViewModel between landing and active screens. HistoryViewModel and DetailViewModel observe completed sessions. Lifecycle Compose 2.10.0 and Coroutines Android 1.11.0 are declared explicitly for ViewModel creation, lifecycle-aware collection and main-thread dispatch. No build tool versions changed.
+
+### Verification on 2026-12-19
+
+The first API 36 run failed all 21 tests with NoSuchMethodError in coroutine test setup. Aligned Coroutines Android 1.9.0 with Test using their shared 1.11.0 catalog entry. The offline local command below for JVM tests, lint and both APKs passed with 27/27 JVM tests and one Compose compiler version warning. The first aligned connectedDebugAndroidTest invocation stopped at INSTALL_FAILED_USER_RESTRICTED for the test APK. The approved retry passed all 17 Room and four Compose tests with zero skips. Restored the debug APK after cleanup. Owner review remains pending.
+
+#### FT-104A manual verification on Android 16 (API 36), 2026-12-19
+
+The owner confirmed all 13 checks on the phone. ADB supplied the process and task evidence below.
+
+| Check | Result |
+|---|---|
+| M01–M04 | Passed. Dashboard, start, blank and whitespace rejection, two ordered exercises. |
+| M05 | Passed after retest. The initially saved values were within limits. Exact inputs of 20.1234 kg and 2001 kg were rejected. |
+| M06–M08 | Passed. Six sets including zero kg, independent numbering, case-insensitive suggestions and resume after switching tabs. Explicit Add allowed a repeated name. The extra empty exercise was removed. |
+| M09 | Passed. After saved state and am kill, task 305 resumed with PID 5223 replacing 18586. The unfinished workout restored with all six sets. |
+| M10–M11 | Passed. Finish opened read-only details. History showed one workout, two exercises and six sets with the expected values and timestamp. |
+| M12 | Passed. Swiping away task 305 ended its process. A cold launcher start created task 311 with PID 6507. History and details persisted. |
+| M13 | Passed. Android recorded LOW_MEMORY for PID 6507 before am kill was needed. Task 311 retained saved state. Recents restored completed details with PID 8984, all six sets and the original timestamp. |
+
+From the repository root with the local environment above, run the following.
+
+```powershell
+.\gradlew.bat --offline --max-workers=3 :app:kspDebugKotlin :app:compileDebugKotlin
+.\gradlew.bat --offline --max-workers=3 :app:testDebugUnitTest :app:assembleDebugAndroidTest :app:assembleDebug :app:lintDebug --continue
+adb devices -l
+.\gradlew.bat --offline --max-workers=3 :app:connectedDebugAndroidTest
+```
+
+| Coverage | Tests and expectations |
+|---|---|
+| U01–14 | WorkoutInputTest validates cleaned names of 1–100 characters, reps 1–1000, kg 0–2000 including bodyweight, up to three fractional digits, locale separator or dot, malformed and overflowing values. |
+| U15–24 | WorkoutViewModelTest checks start, resume, duplicate taps, suggestions, accepted and rejected writes, retry, finish and history/detail loading. DestinationTest additionally checks nested route selection. |
+| D01–05 | RoomWorkoutRepositoryTest covers missing records, repeated and concurrent start, active exclusion and orphan rejection. |
+| D06–10 | Repeated names, exercise and set ordering, exact grams, deduplication, literal matching, five most recent suggestions and empty removal. |
+| D11–15 | Invalid inputs, atomic finish, history order and totals, completed immutability and missing parents. |
+| D16–17 | activeReopens and completedReopens compare full records after closing and reopening unique temporary files. |
+| UI | WorkoutFlowTest.completeWorkoutAndReviewSavedHistory logs two synthetic sets, finishes, opens history and checks detail. FitTrackAppTest retains the three shell regressions. |
+
+For a manual recovery check, start a workout, add Test row and log 10 reps at 20.5 kg. Wait for the set to appear. Background and follow the FT-005 process-death procedure above. Verify the same set after reopening or resuming from Workout. Finish once. Restart and check one completed item, one exercise, one set, correct date and detail. Check a second workout suggests the saved name. Blank, zero reps, negative and malformed values must not write. Zero kg is valid. Unsubmitted fields are drafts and may be lost. Database reopen tests alone cannot establish process-death recovery.

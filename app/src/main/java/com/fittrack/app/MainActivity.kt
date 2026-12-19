@@ -12,7 +12,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            FitTrackTheme { FitTrackApp() }
+            FitTrackTheme { FitTrackApp { (application as FitTrackApplication).container.workoutRepository } }
         }
     }
 }

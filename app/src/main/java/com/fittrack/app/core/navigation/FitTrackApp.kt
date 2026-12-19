@@ -20,9 +20,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.fittrack.app.R
 import com.fittrack.app.feature.dashboard.DashboardScreen
+import com.fittrack.app.domain.repository.WorkoutRepository
+import com.fittrack.app.feature.workout.workoutGraph
 
 @Composable
-internal fun FitTrackApp() {
+internal fun FitTrackApp(repository: () -> WorkoutRepository) {
     val controller = rememberNavController()
     val entry by controller.currentBackStackEntryAsState()
     val selected = Destination.selected(entry?.destination?.route)
@@ -54,7 +56,8 @@ internal fun FitTrackApp() {
             modifier = Modifier.padding(padding),
         ) {
             composable(Destination.Home.name) { DashboardScreen() }
-            Destination.entries.filterNot { it == Destination.Home }.forEach { tab ->
+            workoutGraph(controller, repository)
+            Destination.entries.filterNot { it == Destination.Home || it == Destination.Workout }.forEach { tab ->
                 composable(tab.name) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(stringResource(R.string.destination_placeholder, stringResource(tab.label)))

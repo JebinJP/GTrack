@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Verified FT-104A on Android 16 with 21 connected tests and 13 manual checks, including active workout recovery, cold restart and completed details restored after a low-memory exit.
+
+- FT-104A adds local workout logging, exercise suggestions, resume and read-only history. The revised unreleased Room schema replaces the FT-006 placeholder at version 1. Existing development databases are incompatible. See ADR-008.
+
 - Added Room exercise storage, constructor injection, schema v1 and five instrumented repository tests. Device execution is pending. The UI is unchanged.
 
 - Prepared the FitTrack Android shell, Material 3 dashboard placeholders and five navigation tabs.

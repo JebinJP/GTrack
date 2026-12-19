@@ -2,15 +2,19 @@ package com.fittrack.app.data.local.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "exercises")
+@Entity(
+    tableName = "exercises",
+    foreignKeys = [ForeignKey(WorkoutEntity::class, ["id"], ["workout_id"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("workout_id", "position", unique = true), Index("normalized_name")],
+)
 internal data class ExerciseEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long,
+    @ColumnInfo(name = "workout_id") val workoutId: Long,
     val name: String,
-    @ColumnInfo(name = "muscle_group") val muscleGroup: String?,
-    val equipment: String?,
-    @ColumnInfo(name = "exercise_type") val exerciseType: String?,
-    val notes: String?,
-    @ColumnInfo(name = "archived_at") val archivedAt: Long?,
+    @ColumnInfo(name = "normalized_name") val normalizedName: String,
+    val position: Int,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
 )
